@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Endless Surf</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-state="menu" data-tone="dark">
+  <canvas id="view"></canvas>
+
+  <div id="hud" aria-hidden="true">
+    <div id="distance"><span id="distance-value">0</span><small>m</small></div>
+    <div id="place"></div>
+    <div id="hint"></div>
+  </div>
+
+  <main id="panel">
+    <div id="words">
+      <h1 id="headline">Endless<br>surf</h1>
+      <p id="detail">Put your headphones on and surf.</p>
+      <p id="prompt">Press W to start</p>
+    </div>
+    <div id="controls">
+      <div id="keys" aria-label="Controls">
+        <div class="key" data-key="go"><b>W</b>go</div>
+        <div class="key" data-key="left"><b>A</b>left</div>
+        <div class="key" data-key="brake"><b>S</b>brake</div>
+        <div class="key" data-key="right"><b>D</b>right</div>
+      </div>
+      <p id="more"><span>1 to 5: pick a world</span><span>Esc: pause</span><span id="sound-label">M: sound on</span></p>
+    </div>
+  </main>
+
+  <script src="vendor/three.bundle.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/worlds.js"></script>
+  <script src="js/track.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/rider.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
