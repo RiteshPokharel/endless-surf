@@ -116,7 +116,6 @@ function saveBest() {
 // Tips, once per run, until you've seen each one three times
 const TIPS = {
   steer: 'Lean up the walls with A and D',
-  air: 'Hold A or D in the air to spin, tap S to flip',
   drift: 'Hold S while turning to drift, then let go',
   boost: 'Ride over the >>> to go faster',
 };
@@ -124,12 +123,31 @@ const tipsSeen = new Set();
 let tipFor = 0;
 function tip(name) {
   const times = Number(store.get(`tip-${name}`, 0));
-  if (state !== 'play' || tipsSeen.has(name) || times >= 3) return;
+  if (state !== 'play' || lesson > 0 || tipsSeen.has(name) || times >= 3) return;
   tipsSeen.add(name);
   store.set(`tip-${name}`, times + 1);
   $('hint').textContent = TIPS[name];
   $('hint').classList.add('show');
   tipFor = 4.5;
+}
+
+// The first jump ever slows right down to show you how to flip. This browser
+// remembers that, so you only get it once.
+let taught = Boolean(store.get('taught-flip', ''));
+let lesson = 0; // seconds it still waits for you
+function teachFlip() {
+  if (state !== 'play' || taught) return;
+  taught = true;
+  store.set('taught-flip', 'yes');
+  lesson = 4;
+  $('hint').classList.remove('show');
+  $('lesson').classList.add('show');
+}
+function endLesson(done = false) {
+  if (lesson <= 0) return;
+  lesson = 0;
+  $('lesson').classList.toggle('done', done);
+  setTimeout(() => $('lesson').classList.remove('show'), done ? 600 : 0);
 }
 
 // Arriving somewhere new: its name, its song, and its colors fade in
@@ -152,7 +170,7 @@ function enterWorld(count, now = false) {
 const tint = (amount) => shared.uLine.value.clone().multiplyScalar(amount);
 const events = {
   launch(kind) {
-    if (kind !== 'hop') tip('air');
+    if (kind !== 'hop' && kind !== 'step') teachFlip();
     if (kind !== 'launch' && kind !== 'glide') return;
     const { player } = run;
     glow = Math.max(glow, 0.45);
@@ -219,6 +237,7 @@ function newRun(playing, first = 0) {
   $('place').classList.remove('show');
   tipFor = deadFor = leftover = 0;
   tipsSeen.clear();
+  endLesson();
   if (playing) setState('play');
   enterWorld(first, true);
   snapCamera();
@@ -264,6 +283,7 @@ window.addEventListener('keydown', (e) => {
   const name = KEYS[e.code];
   if (name) { e.preventDefault(); pressKey(name, true); }
   if (e.repeat) return;
+  if (name === 'brake') endLesson(true);
   if (e.code === 'KeyF') return fullScreen();
   if (e.code === 'KeyM') $('sound-label').textContent = `M: sound ${sound.toggle() ? 'on' : 'off'}`;
   if (e.code === 'Escape' || e.code === 'KeyP') return pause();
@@ -367,7 +387,9 @@ function frame(now) {
   const { player } = run;
   // Time slows down a little at the top of a big jump, so you hang there
   const floating = !calm && !player.grounded && !player.dead && player.arc && player.arc.big;
-  pace += ((floating ? lerp(1, 0.74, 1 - clamp(Math.abs(player.vel.y) / 20, 0, 1)) : 1) - pace) * damp(4, real);
+  const slow = lesson > 0 ? 0.16 : floating ? lerp(1, 0.74, 1 - clamp(Math.abs(player.vel.y) / 20, 0, 1)) : 1;
+  pace += (slow - pace) * damp(lesson > 0 ? 8 : 4, real);
+  if (lesson > 0 && ((lesson -= real) <= 0 || player.dead)) { lesson = 1e-9; endLesson(); }
   const dt = real * pace;
   leftover += dt;
   while (leftover >= TICK) {
@@ -413,7 +435,7 @@ function frame(now) {
 
   if (state === 'play') {
     if (run.time > 1.5) tip('steer');
-    if (player.piece.pads.length && tipFor <= 0) tip('boost');
+    if (player.piece.pads.length && player.grounded && tipFor <= 0) tip('boost');
     if (player.energy > 0.35 && player.grounded && tipFor <= 0) tip('drift');
     if (tipFor > 0 && (tipFor -= dt) <= 0) $('hint').classList.remove('show');
   }

@@ -1,9 +1,4 @@
-@font-face {
-  font-family: "Unbounded";
-  src: url("fonts/unbounded.woff2") format("woff2");
-  font-weight: 200 900;
-  font-display: block;
-}
+@font-face { font-family: "Unbounded"; src: url("fonts/unbounded.woff2") format("woff2"); font-weight: 200 900; font-display: block; }
 
 :root { /* these change with the world you're in, see enterWorld in main.js */
   --night: #040f30;
@@ -11,6 +6,8 @@
   --hot: #eafbff;
   --soft: color-mix(in srgb, var(--line) 70%, var(--hot));
   --edge: clamp(20px, 3.4vw, 52px);
+  --sign: "Unbounded", system-ui, sans-serif;
+  --tube: 0 0 .06em color-mix(in srgb, var(--line) 80%, transparent), 0 0 .22em color-mix(in srgb, var(--line) 60%, transparent), 0 0 .7em color-mix(in srgb, var(--line) 45%, transparent);
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -20,7 +17,7 @@ html, body {
   overflow: hidden;
   background: var(--night);
   color: var(--hot);
-  font-family: "Unbounded", system-ui, sans-serif;
+  font-family: var(--sign);
   font-weight: 300;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -36,8 +33,7 @@ html, body {
 
 #place {
   position: absolute; left: 0; right: 0; top: 24%; text-align: center;
-  font-size: clamp(44px, 7.4vw, 116px); font-weight: 200; letter-spacing: -.03em; opacity: 0;
-  text-shadow: 0 0 12px color-mix(in srgb, var(--line) 50%, transparent), 0 0 60px color-mix(in srgb, var(--line) 50%, transparent);
+  font: 200 clamp(44px, 7.4vw, 116px)/1.24 var(--sign); letter-spacing: -.03em; opacity: 0; text-shadow: var(--tube);
 }
 #place.show { animation: arrive 5s ease-in-out; }
 @keyframes arrive {
@@ -55,6 +51,26 @@ html, body {
 
 [data-tone="light"] #place { color: #5b1f52; text-shadow: none; }
 
+/* The first jump ever: time slows down and this shows you the flip */
+
+#lesson {
+  position: absolute; left: 50%; top: 15%; width: max-content; padding: 1.1em 3.2em 1.2em; text-align: center;
+  font: 300 clamp(22px, 3.3vw, 54px)/1.2 var(--sign); letter-spacing: -.02em; text-shadow: var(--tube);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--night) 78%, transparent), transparent);
+  opacity: 0; transform: translateX(-50%) scale(.82); transition: opacity .3s, transform .3s;
+}
+#lesson.show { opacity: 1; transform: translateX(-50%); transition: opacity .2s, transform .45s cubic-bezier(.2, 1.7, .4, 1); }
+#lesson small { display: block; margin-top: .7em; font: 400 .4em/1.3 var(--sign); letter-spacing: 0; text-shadow: 0 0 .8em var(--night); }
+#lesson .key {
+  display: inline-flex; width: 1.5em; height: 1.5em; margin: 0 .16em; vertical-align: middle; font: inherit; color: var(--hot);
+  border-width: 3px; border-color: var(--line); border-radius: .36em; animation: tap 1s infinite;
+}
+#lesson.done .key { animation: none; background: var(--hot); color: var(--night); box-shadow: 0 0 .9em var(--line); text-shadow: none; }
+@keyframes tap {
+  0%, 45%, 100% { transform: none; box-shadow: 0 .1em 0 var(--line), 0 0 .3em var(--line); }
+  20% { transform: translateY(.1em); box-shadow: 0 0 0 var(--line), 0 0 .9em var(--line); }
+}
+
 /* Start, pause and game over share one layout */
 
 #panel {
@@ -66,10 +82,10 @@ html, body {
 [data-state="play"] #panel { opacity: 0; pointer-events: none; }
 
 #headline {
-  font-size: clamp(50px, 9.4vw, 148px); line-height: .98; font-weight: 200; letter-spacing: -.035em;
-  text-shadow: 0 0 10px color-mix(in srgb, var(--line) 65%, transparent), 0 0 60px color-mix(in srgb, var(--line) 60%, transparent);
+  font: 200 clamp(50px, 9.4vw, 148px)/.98 var(--sign); letter-spacing: -.035em; text-shadow: var(--tube);
 }
 #detail { margin-top: 22px; max-width: 38ch; font-size: clamp(14px, 1.3vw, 19px); line-height: 1.55; color: var(--soft); }
+#detail:empty { display: none; }
 #prompt { margin-top: 18px; font-size: clamp(16px, 1.6vw, 24px); font-weight: 600; }
 
 #controls { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 20px; }
@@ -84,13 +100,27 @@ html, body {
   background: color-mix(in srgb, var(--night) 60%, transparent); color: var(--soft); font-size: 11px;
   transition: background .08s, color .08s, box-shadow .08s, transform .08s;
 }
-.key b { font-size: 21px; font-weight: 500; color: var(--hot); }
+.key b { font: 500 21px/1.24 var(--sign); color: var(--hot); }
 .key.down { background: var(--soft); color: var(--night); box-shadow: 0 0 34px var(--line); transform: translateY(2px); }
 .key.down b { color: var(--night); }
 [data-key="go"] { grid-area: go; }
 [data-key="left"] { grid-area: left; }
 [data-key="brake"] { grid-area: brake; }
 [data-key="right"] { grid-area: right; }
+
+/* Lights up like a neon sign at the top of the start screen */
+
+#ears {
+  position: absolute; left: 0; right: 0; top: 0; padding: clamp(18px, 3.4vh, 40px) 20px 70px; display: none;
+  align-items: center; justify-content: center; gap: .55em; font: 300 clamp(17px, 2.1vw, 34px)/1.1 var(--sign);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--night) 82%, transparent), transparent);
+}
+[data-state="menu"] #ears { display: flex; }
+#ears svg { flex: none; width: 2.3em; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+#ears { text-shadow: var(--tube); }
+#ears svg { filter: drop-shadow(0 0 4px var(--line)) drop-shadow(0 0 14px var(--line)); }
+#ears { animation: light-up 1s .5s both; }
+@keyframes light-up { 0% { opacity: 0; } 14% { opacity: .8; } 24% { opacity: .2; } 50%, 100% { opacity: 1; } }
 
 @media (max-width: 760px) {
   #panel { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 26px; }
@@ -102,4 +132,7 @@ html, body {
 @media (prefers-reduced-motion: reduce) {
   #place.show { animation-name: arrive-still; }
   @keyframes arrive-still { 0%, 100% { opacity: 0; } 25%, 65% { opacity: 1; } }
+  #lesson .key { animation: none; }
+  #ears { animation-name: appear; }
+  @keyframes appear { from { opacity: 0; } }
 }

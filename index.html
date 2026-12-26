@@ -13,12 +13,24 @@
   <div id="hud" aria-hidden="true">
     <div id="place"></div>
     <div id="hint"></div>
+    <div id="lesson">
+      <p>Press <b class="key">S</b> to flip</p>
+      <small>Hold A or D to spin</small>
+    </div>
   </div>
 
   <main id="panel">
+    <div id="ears">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path d="M11 39v-7a21 21 0 0 1 42 0v7"/>
+        <rect x="6.5" y="36" width="11" height="18" rx="5"/>
+        <rect x="46.5" y="36" width="11" height="18" rx="5"/>
+      </svg>
+      Headphones recommended
+    </div>
     <div id="words">
       <h1 id="headline">Endless<br>surf</h1>
-      <p id="detail">Put your headphones on and press F for full screen.</p>
+      <p id="detail"></p>
       <p id="prompt">Press W to start</p>
     </div>
     <div id="controls">
