@@ -2,22 +2,40 @@
 
 ![the title screen](screenshot.jpg)
 
-saw xQc and a bunch of other streamers prompt coding games so I wanted to try it too. this is what came out of it.
+claude gave everyone 2x tokens for christmas so I had to burn them all lol. I'd also been seeing xQc and a bunch of other streamers prompt code their own games, so I had to try it myself. this is what I ended up with.
 
-you surf down an endless track. no coins or anything, just big jumps, boosters and music. there are 5 worlds (dusk, deep, storm, night, dawn).
+## what it is
+
+it's a chill game. you're on a board, sliding down a glowing track that never ends, and that's pretty much it. no coins, no enemies, no timer. if you fall off, it just puts you back on and you keep going.
+
+I wanted something you get lost in for a bit. full screen, headphones on, lights low, and just surf. you carve up the walls, hit a booster, fly off a huge jump, and for a second the drums drop out and you're just floating there.
+
+## the worlds
+
+there are 5, and they flow into each other as you go. each one has its own colors and its own song.
+
+- **dusk**: a neon city under an eclipse, with a steady warm synth song
+- **deep**: underwater, slow and dreamy, and sometimes you break the surface
+- **storm**: rain, floating islands and drum and bass. the least chill one
+- **night**: mountains and northern lights, mostly just piano and a choir
+- **dawn**: pink sky, hot air balloons, and a happy song to go with it
+
+there are no audio files. the browser plays all the music live, so it follows what you're doing. it builds up in the big moments and goes muffled when you're underwater.
 
 ## play
 
-download it and open `index.html` in your browser. headphones help.
+download it and open `index.html` in your browser. you need a keyboard, and please use headphones.
 
-- W: go
-- A / D: left / right
-- S: brake
-- 1 to 5: pick a world
-- F: full screen
-- M: sound on/off
-- Esc: pause
+| key | what it does |
+| --- | --- |
+| W | go |
+| A / D | steer, or hold in the air to spin |
+| S | brake, hold it in a turn to drift, tap it in the air to flip |
+| 1 to 5 | pick a world |
+| F | full screen |
+| M | sound on/off |
+| Esc | pause |
 
-if you want to mess with how it feels, the numbers are in `js/settings.js`.
+you can't really mess up a trick, so just try stuff.
 
-made with three.js.
+if you want to change how it feels, the numbers are all in `js/settings.js`. made with three.js.
