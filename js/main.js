@@ -3,6 +3,15 @@
 const $ = (id) => document.getElementById(id);
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Fingers or keys? Starts with a guess, then follows whatever you last used.
+let input = window.matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
+function useInput(kind) {
+  input = kind;
+  document.body.dataset.input = kind;
+}
+useInput(input);
+const phone = input === 'touch'; // gets lighter graphics
+
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas: $('view'), powerPreference: 'high-performance' });
@@ -21,7 +30,7 @@ const sound = new Sound();
 
 // Screen effects: glow, then a last pass for speed blur, ripples and color
 
-const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+const composer = new THREE.EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: phone ? 2 : 4 }));
 composer.addPass(new THREE.RenderPass(scene, camera));
 const bloom = new THREE.UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.55, 0.9);
 composer.addPass(bloom);
@@ -65,9 +74,10 @@ const finish = new THREE.ShaderPass({
 });
 composer.addPass(finish);
 
-let quality = Math.min(window.devicePixelRatio || 1, 2);
+let quality = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
 function resize() {
-  const { innerWidth: w, innerHeight: h } = window;
+  const w = $('view').clientWidth || 1;
+  const h = $('view').clientHeight || 1;
   renderer.setPixelRatio(quality);
   renderer.setSize(w, h, false);
   composer.setPixelRatio(quality);
@@ -75,7 +85,7 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
-window.addEventListener('resize', resize);
+new ResizeObserver(resize).observe($('view')); // also catches a phone being turned
 resize();
 
 // Game state
@@ -101,10 +111,11 @@ function setState(next) {
   document.body.dataset.state = next;
 }
 
-function say(headline, detail, prompt) {
+function say(headline, detail, prompt, touchPrompt) {
   $('headline').innerHTML = headline;
   $('detail').textContent = detail;
-  $('prompt').textContent = prompt;
+  $('prompt').querySelector('.on-keys').textContent = prompt;
+  $('prompt').querySelector('.on-touch').textContent = touchPrompt;
 }
 
 function saveBest() {
@@ -119,6 +130,10 @@ const TIPS = {
   drift: 'Hold S while turning to drift, then let go',
   boost: 'Ride over the >>> to go faster',
 };
+const TOUCH_TIPS = {
+  steer: 'Hold the left or right side to lean up the walls',
+  drift: 'While turning, hold your other thumb too, then let go',
+};
 const tipsSeen = new Set();
 let tipFor = 0;
 function tip(name) {
@@ -126,7 +141,7 @@ function tip(name) {
   if (state !== 'play' || lesson > 0 || tipsSeen.has(name) || times >= 3) return;
   tipsSeen.add(name);
   store.set(`tip-${name}`, times + 1);
-  $('hint').textContent = TIPS[name];
+  $('hint').textContent = (input === 'touch' && TOUCH_TIPS[name]) || TIPS[name];
   $('hint').classList.add('show');
   tipFor = 4.5;
 }
@@ -216,7 +231,7 @@ const events = {
     const why = reason === 'edge' ? 'You slid off an open edge. Dashed edges have no rail.' : 'You missed the next ramp.';
     const record = run.player.far > best;
     saveBest();
-    say(`${metres(run.player.far)}<br>metres`, record ? `New best! ${why}` : `Your best is ${metres(best)} m. ${why}`, 'Press W to go again');
+    say(`${metres(run.player.far)}<br>metres`, record ? `New best! ${why}` : `Your best is ${metres(best)} m. ${why}`, 'Press W to go again', 'Tap to go again');
     deadFor = 0;
     setState('over');
   },
@@ -273,34 +288,137 @@ function pressKey(name, down) {
 function pause() {
   if (state !== 'play') return;
   saveBest();
-  say('Paused', `${metres(run.player.far)} m so far. Your longest is ${metres(best)} m.`, 'Press W to keep going, R to start over');
+  say('Paused', `${metres(run.player.far)} m so far. Your longest is ${metres(best)} m.`, 'Press W to keep going, R to start over', 'Tap to keep going');
   sound.pause();
+  dropFingers();
   setState('paused');
+}
+
+function showSound() {
+  $('sound-label').textContent = `M: sound ${sound.on ? 'on' : 'off'}`;
+  $('mute').textContent = `Sound ${sound.on ? 'on' : 'off'}`;
+}
+
+// Start, go again, or pick up where you paused
+function carryOn() {
+  sound.start();
+  if (state === 'menu' || (state === 'over' && deadFor > 0.35)) newRun(true);
+  else if (state === 'paused') setState('play');
 }
 
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   const name = KEYS[e.code];
-  if (name) { e.preventDefault(); pressKey(name, true); }
+  if (name) { useInput('keys'); e.preventDefault(); pressKey(name, true); }
   if (e.repeat) return;
   if (name === 'brake') endLesson(true);
   if (e.code === 'KeyF') return fullScreen();
-  if (e.code === 'KeyM') $('sound-label').textContent = `M: sound ${sound.toggle() ? 'on' : 'off'}`;
+  if (e.code === 'KeyM') { sound.toggle(); showSound(); }
   if (e.code === 'Escape' || e.code === 'KeyP') return pause();
   if (e.code === 'KeyR' && state !== 'menu') { sound.start(); return newRun(true); }
   const pick = /^Digit([1-5])$/.exec(e.code);
   if (pick) { sound.start(); return newRun(true, Number(pick[1]) - 1); }
-  if (name !== 'go') return;
-  sound.start();
-  if (state === 'menu' || (state === 'over' && deadFor > 0.35)) newRun(true);
-  else if (state === 'paused') setState('play');
+  if (name === 'go') carryOn();
 });
 window.addEventListener('keyup', (e) => { if (KEYS[e.code]) pressKey(KEYS[e.code], false); });
 window.addEventListener('blur', () => {
   Object.keys(keys).forEach((name) => pressKey(name, false));
   pause();
 });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('pagehide', saveBest);
+
+// Touch. You always go. The first finger down steers toward its side, a second
+// one drifts, and a quick tap (or that second finger) in the air flips.
+
+const fingers = new Map(); // in the order they came down
+const TAP = 230;           // milliseconds
+let flipAsked = false;
+const thumbs = { go: true, left: false, right: false, brake: false };
+
+function dropFingers() {
+  fingers.clear();
+  flipAsked = false;
+}
+
+function askFlip() {
+  if (run.player.grounded || run.player.dead) return;
+  flipAsked = true;
+  endLesson(true);
+}
+
+function readThumbs() {
+  const { player } = run;
+  const [lead] = fingers.values();
+  thumbs.left = Boolean(lead && lead.left);
+  thumbs.right = Boolean(lead && !lead.left);
+  if (player.grounded || player.dead) {
+    flipAsked = false;
+    thumbs.brake = fingers.size > 1;
+  } else {
+    // A flip needs a fresh press a moment into the jump, so a tap waits for that
+    thumbs.brake = flipAsked && !player.flipping && player.airTime > 0.1;
+    if (player.flipping) flipAsked = false;
+  }
+  return thumbs;
+}
+
+window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') useInput('touch'); }, true);
+$('view').addEventListener('touchstart', (e) => { if (state === 'play') e.preventDefault(); }, { passive: false });
+$('view').addEventListener('pointerdown', (e) => {
+  if (state !== 'play' || e.pointerType === 'mouse') return;
+  const second = fingers.size > 0;
+  fingers.set(e.pointerId, { left: e.clientX < window.innerWidth / 2, at: e.timeStamp, air: !run.player.grounded, used: second || lesson > 0 });
+  if (second || lesson > 0) askFlip();
+});
+function liftFinger(e) {
+  const finger = fingers.get(e.pointerId);
+  if (!finger) return;
+  fingers.delete(e.pointerId);
+  if (e.type === 'pointerup' && finger.air && !finger.used && e.timeStamp - finger.at < TAP) askFlip();
+}
+window.addEventListener('pointerup', liftFinger);
+window.addEventListener('pointercancel', liftFinger);
+
+// Android can fill the screen and turn itself sideways. iPhones can't, there
+// it takes adding the game to the home screen.
+const installed = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
+const canTurn = phone && document.fullscreenEnabled && Boolean(screen.orientation && screen.orientation.lock);
+async function fillScreen() {
+  if (!canTurn || installed || document.fullscreenElement) return;
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    if (!('upright' in document.body.dataset)) await screen.orientation.lock('landscape');
+  } catch { /* some browsers say no, that's fine */ }
+}
+
+// These wait for a full tap, because browsers only allow sound after one
+$('panel').addEventListener('click', (e) => {
+  if (input !== 'touch' || e.target.closest('button')) return;
+  fillScreen();
+  carryOn();
+});
+$('pause').addEventListener('click', pause);
+$('restart').addEventListener('click', () => { sound.start(); newRun(true); });
+$('mute').addEventListener('click', () => { sound.toggle(); showSound(); });
+$('full').addEventListener('click', fullScreen);
+$('full').hidden = !document.fullscreenEnabled || Boolean(installed);
+WORLDS.forEach((place, i) => {
+  const button = document.createElement('button');
+  button.textContent = place.name;
+  button.addEventListener('click', () => { fillScreen(); sound.start(); newRun(true, i); });
+  $('picks').append(button);
+});
+
+const upright = window.matchMedia('(orientation: portrait) and (max-width: 600px)');
+upright.addEventListener('change', () => {
+  if (upright.matches && input === 'touch' && !('upright' in document.body.dataset)) pause();
+});
+$('turn').addEventListener('click', fillScreen);
+$('upright').addEventListener('click', (e) => {
+  e.stopPropagation();
+  document.body.dataset.upright = '';
+});
 
 // Camera
 
@@ -359,6 +477,8 @@ function moveCamera(dt) {
   camera.lookAt(view.look);
   view.rush += (player.rush() - view.rush) * damp(player.rush() > view.rush ? 7 : 2.2, dt);
   camera.fov = lerp(66, calm ? 74 : 86, fast) + (calm ? 0 : glow * 3 + view.rush * 11);
+  // Held upright the view is very narrow, so open it up
+  if (camera.aspect < 1) camera.fov = Math.min(100, camera.fov * lerp(1.35, 1, camera.aspect));
   camera.updateProjectionMatrix();
 }
 
@@ -368,6 +488,7 @@ const TICK = 1 / 120;
 let leftover = 0;
 let lastTime = performance.now();
 let slowFrames = 0;
+let verySlowFrames = 0;
 let frames = 0;
 let finishWarmUp = null;
 
@@ -376,10 +497,14 @@ function frame(now) {
   const real = clamp((now - lastTime) / 1000, 0, 0.05);
   // Drop the resolution a little on computers that can't keep up
   if (now - lastTime > 21 && now - lastTime < 200) slowFrames++;
+  if (now - lastTime > 37 && now - lastTime < 200) verySlowFrames++;
   lastTime = now;
   if (++frames === 90) {
-    if (slowFrames > 45 && quality > 0.75) { quality = Math.max(0.75, quality - 0.25); resize(); }
-    frames = slowFrames = 0;
+    // iPhones saving battery are held at 30 frames a second, and a blurrier
+    // picture won't change that. So phones only go below 1 when really slow.
+    const least = phone && verySlowFrames <= 45 ? 1 : 0.75;
+    if (slowFrames > 45 && quality > least) { quality = Math.max(least, quality - 0.25); resize(); }
+    frames = slowFrames = verySlowFrames = 0;
   }
 
   if (state === 'paused') { composer.render(); return; }
@@ -393,7 +518,7 @@ function frame(now) {
   const dt = real * pace;
   leftover += dt;
   while (leftover >= TICK) {
-    run.step(TICK, state === 'play' ? keys : autopilot(player));
+    run.step(TICK, state !== 'play' ? autopilot(player) : input === 'touch' ? readThumbs() : keys);
     leftover -= TICK;
   }
   if (player.dead) deadFor += dt;
@@ -455,7 +580,7 @@ function frame(now) {
   if (finishWarmUp) { finishWarmUp(); finishWarmUp = null; }
 }
 
-$('sound-label').textContent = `M: sound ${sound.on ? 'on' : 'off'}`;
+showSound();
 newRun(false);
 finishWarmUp = world.warmUp(camera);
 requestAnimationFrame(frame);

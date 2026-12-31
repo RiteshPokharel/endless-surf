@@ -24,7 +24,9 @@ there are no audio files. the browser plays all the music live, so it follows wh
 
 ## play
 
-download it and open `index.html` in your browser. you need a keyboard, and please use headphones.
+play it at [surf.riteshpokharel.com.np](https://surf.riteshpokharel.com.np), on a computer or your phone. please use headphones.
+
+on a computer:
 
 | key | what it does |
 | --- | --- |
@@ -35,6 +37,16 @@ download it and open `index.html` in your browser. you need a keyboard, and plea
 | F | full screen |
 | M | sound on/off |
 | Esc | pause |
+
+on a phone, turn it sideways. you go by yourself, so it's just your thumbs:
+
+| touch | what it does |
+| --- | --- |
+| hold the left or right side | steer, or spin in the air |
+| add your other thumb | drift, let go for a boost |
+| tap in the air | flip |
+
+on an iphone, add it to your home screen to get rid of the browser bars.
 
 you can't really mess up a trick, so just try stuff.
 

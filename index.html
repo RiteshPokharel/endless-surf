@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#040f30">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Endless Surf">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
   <title>Endless Surf</title>
   <meta name="description" content="A chill endless surf through five neon worlds. Headphones on, lights low, and just surf.">
   <meta property="og:type" content="website">
@@ -23,10 +30,14 @@
     <div id="place"></div>
     <div id="hint"></div>
     <div id="lesson">
-      <p>Press <b class="key">S</b> to flip</p>
-      <small>Hold A or D to spin</small>
+      <p class="on-keys">Press <b class="key">S</b> to flip</p>
+      <small class="on-keys">Hold A or D to spin</small>
+      <p class="on-touch"><b class="key">Tap</b> to flip</p>
+      <small class="on-touch">Hold a side to spin</small>
     </div>
   </div>
+
+  <button id="pause" class="on-touch" aria-label="Pause"><i></i><i></i></button>
 
   <main id="panel">
     <div id="ears">
@@ -40,10 +51,9 @@
     <div id="words">
       <h1 id="headline">Endless<br>surf</h1>
       <p id="detail"></p>
-      <p id="prompt">Press W to start</p>
-      <p id="phone"><b>Not available on phones</b> Open it on a computer. You need a keyboard to play.</p>
+      <p id="prompt"><span class="on-keys">Press W to start</span><span class="on-touch">Tap to start</span></p>
     </div>
-    <div id="controls">
+    <div id="controls" class="on-keys">
       <div id="keys" aria-label="Controls">
         <div class="key" data-key="go"><b>W</b>go</div>
         <div class="key" data-key="left"><b>A</b>left</div>
@@ -52,7 +62,27 @@
       </div>
       <p id="more"><span>F: full screen</span><span>1 to 5: pick a world</span><span>Esc: pause</span><span id="sound-label">M: sound on</span></p>
     </div>
+    <div id="thumbs" class="on-touch">
+      <ul>
+        <li><b>Hold a side</b> to steer</li>
+        <li><b>Add your other thumb</b> to drift</li>
+        <li><b>Tap in the air</b> to flip</li>
+      </ul>
+      <div id="picks" role="group" aria-label="Pick a world"></div>
+      <div id="extras">
+        <button id="restart">Start over</button>
+        <button id="full">Full screen</button>
+        <button id="mute">Sound on</button>
+      </div>
+    </div>
   </main>
+
+  <div id="turn">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="20" y="8" width="24" height="48" rx="5"/><path d="M29 50h6"/></svg>
+    <p>Turn your phone sideways</p>
+    <small>Not turning? Switch off rotation lock.</small>
+    <button id="upright">Play upright anyway</button>
+  </div>
 
   <script src="vendor/three.bundle.js"></script>
   <script src="js/settings.js"></script>

@@ -61,6 +61,8 @@ class Sound {
   // Browsers only allow sound after a key press, so this runs on the first one
   start() {
     const Context = window.AudioContext || window.webkitAudioContext;
+    // Without this an iPhone on silent plays nothing
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     if (!this.ctx && Context) this.build(new Context());
     if (this.ctx && this.ctx.state !== 'running') this.ctx.resume();
   }
